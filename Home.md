@@ -6,10 +6,6 @@ http://proofcafe.org/sf/
 
 (githubにpushすると自動で反映されます。)
 
-## 作業状況
-
-* mzp: Prop翻訳中。作業中のファイルは別ブランチにあります。 https://github.com/sfja/sfja/tree/prop
-
 ## 翻訳上の注意点
 * 文字コード: UTF-8
 * ファイルの一行目に (** * Logic_J : Coqの論理 *) のように書いてください。
