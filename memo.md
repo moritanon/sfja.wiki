@@ -211,39 +211,46 @@ Fixpoint combine {X Y : Type} (lx : list X) (ly : list Y)
   | x :: tx, y :: ty => (x, y) :: (combine tx ty)
   end. 
 
-Fixpoint split {X Y:Type} (l: list (X*Y))
-  : (list X) * (list Y) :=
-  match l with
-  | [] => (nil, nil)
-  | (x, y) :: l' => match (split l') with
-                    | (lx, ly) => (x :: lx, y :: ly)
-                    end
-  end.
+(* list (nat * bool)  
+ [(1,false);(2,false)] *)
+ Compute (combine [1;2] [false;false;true;true]).
 
-Example test_split:                                                            
-  split [(1,false);(2,false)] = ([1;2],[false;false]).                         
-Proof. simpl.  reflexivity. Qed.
+Fixpoint split {X Y : Type} (l : list (X*Y))
+               : (list X) * (list Y) :=
+ match l with
+  | nil => (@nil X, @nil Y)
+  |(x, y) :: l' => match split l' with
+                        | (lx, ly) => (x :: lx, y :: ly)
+                       end
+ end.
 
-Inductive option (X:Type) :Type :=
-| Some : X -> option X
-| None : option X.
+Example test_split:
+  split [(1,false);(2,false)] = ([1;2],[false;false]).
+Proof.
+  reflexivity. Qed.
+
+
+
+Inductive option (X:Type) : Type :=
+  | Some : X -> option X
+  | None : option X.
 
 Arguments Some {X} _.
 Arguments None {X}.
 
-Fixpoint nth_error {X:Type} (l : list X) (n : nat)
-  : option X :=
+Fixpoint nth_error {X : Type} (l : list X) (n : nat)
+                   : option X :=
   match l with
-  |[] => None
-  |a :: l' => if beq_nat n O then Some a else nth_error l' (pred n)
-  end.
+  | [] => None
+  | a :: l' => if beq_nat n O then Some a else nth_error l' (pred n)
+  end.  
 
-Example test_nth_error1 : nth_error [4;5;6;7] 0 = Some 4.                       
-Proof. reflexivity. Qed.                                                        
-Example test_nth_error2 : nth_error [[1];[2]] 1 = Some [2].                     
-Proof. reflexivity. Qed.                                                        
-Example test_nth_error3 : nth_error [true] 2 = None.                            
-Proof. reflexivity. Qed.                                                        
+Example test_nth_error1 : nth_error [4;5;6;7] 0 = Some 4.
+Proof. reflexivity. Qed.
+Example test_nth_error2 : nth_error [[1];[2]] 1 = Some [2].
+Proof. reflexivity. Qed.
+Example test_nth_error3 : nth_error [true] 2 = None.
+Proof. reflexivity. Qed.
 
 Definition hd_error {X : Type} (l : list X) : option X
   := match l with
@@ -392,5 +399,311 @@ Definition option_map {X Y : Type} (f : X -> Y) (xo : option X)
     | None => None                                                    
     | Some x => Some (f x)                                            
   end.                                                                
+
+
+Fixpoint fold {X Y:Type} (f: X->Y->Y) (l:list X) (b:Y)
+                         : Y :=
+  match l with
+  | nil => b
+  | h :: t => f h (fold f t b)
+  end.
+
+Example fold_example1 :
+  fold mult [1;2;3;4] 1 = 24.
+Proof. reflexivity. Qed.
+
+Example fold_example2 :
+  fold andb [true;true;false;true] true = false.
+Proof. reflexivity. Qed.
+
+Example fold_example3 :
+  fold app  [[1];[];[2;3];[4]] [] = [1;2;3;4].
+Proof. reflexivity. Qed.
+
+Definition constfun {X: Type} (x: X) : nat->X :=
+  fun (k:nat) => x.
+
+Definition ftrue := constfun true.
+
+Example constfun_example1 : ftrue 0 = true.
+Proof. reflexivity. Qed.
+
+Example constfun_example2 : (constfun 5) 99 = 5.
+Proof. reflexivity. Qed.
+
+  
+Module Exercises.
+
+Definition fold_length {X : Type} (l : list X) : nat :=
+  fold (fun _ n => S n) l 0.
+Example test_fold_length1 : fold_length [4;7;0] = 3.
+Proof. reflexivity. Qed.
+
+
+Theorem fold_length_correct : forall X (l : list X),
+  fold_length l = length l.
+Proof.
+  intros X l. induction l as [|x l' IHl'].
+  -  reflexivity.
+  - simpl.  unfold fold_length. unfold fold_length in IHl'. simpl.
+     rewrite IHl'. reflexivity.
+Qed.
+
+Definition fold_map {X Y:Type} (f : X -> Y) (l : list X) : list Y :=
+ fold (fun x l' => (f x) :: l') l nil.
+Theorem fold_map_correct : forall X Y (l : list X) (f : X -> Y),
+  fold_map f l = map f l.
+Proof.
+  intros X Y l f.
+  unfold fold_map.
+  
+  induction l as [|x' l' IHl'].
+  - reflexivity.
+  -  simpl. rewrite IHl'. reflexivity.
+Qed.
+
+
+Definition prod_curry {X Y Z : Type}
+  (f : X * Y -> Z) (x : X) (y : Y) : Z := f (x, y).
+
+Definition prod_uncurry {X Y Z : Type}
+  (f : X -> Y -> Z) (p : X * Y) : Z := 
+  match p with
+   | (x, y) => f x y
+  end.
+
+Example test_map2: map (fun x => plus 3 x) [2;0;2] = [5;3;5].
+Proof. reflexivity.  Qed. 
+
+Check @prod_curry.
+Check @prod_uncurry.
+
+Theorem uncurry_curry : forall (X Y Z : Type)
+                        (f : X -> Y -> Z)
+                        x y,
+  prod_curry (prod_uncurry f) x y = f x y.
+Proof.
+  intros X Y Z f x y.
+  reflexivity.
+Qed.
+Theorem curry_uncurry : forall (X Y Z : Type)
+                        (f : (X * Y) -> Z) (p : X * Y),
+  prod_uncurry (prod_curry f) p = f p.
+Proof.
+  intros X Y Z f p.
+  destruct p.  reflexivity.
+Qed.
+
+Module Church.
+Definition nat := forall X : Type, (X -> X) -> X -> X.
+
+Definition zero : nat :=
+ fun (X : Type) (f : X -> X) (x : X) => x.
+Definition one : nat :=
+  fun (X : Type) (f : X -> X) (x : X) => f x.
+
+Definition two : nat :=
+  fun (X : Type) (f : X -> X) (x : X) => f (f x).
+
+ Definition three : nat := @doit3times.
+
+Definition succ (n : nat) : nat :=
+  fun (X : Type) (f : X -> X) (x : X)  => f (n X f x).
+
+Example succ_1 : succ zero = one.
+Proof. reflexivity. Qed.
+Example succ_2 : succ one = two.
+Proof. reflexivity. Qed.
+Example succ_3 : succ two = three.
+Proof. reflexivity. Qed.
+
+Definition plus (n m : nat) : nat :=
+  fun (X : Type) (f: X -> X) (x : X) =>
+      n X f (m X f x).
+
+Example plus_1 : plus zero one = one.
+Proof. reflexivity. Qed.
+Example plus_2 : plus two three = plus three two.
+Proof. reflexivity. Qed.
+Example plus_3 :
+  plus (plus two two) three = plus one (plus three three).
+Proof. reflexivity. Qed.
+
+Definition mult (n m : nat) : nat :=
+  fun (X : Type) (f: X -> X) (x: X) =>
+    m X (n X f) x.
+
+Example mult_1 : mult one one = one.
+Proof. reflexivity. Qed.
+Example mult_2 : mult zero (plus three three) = zero.
+Proof. reflexivity. Qed.
+Example mult_3 : mult two three = plus three three.
+Proof. reflexivity. Qed.
+
+Definition exp (n m : nat) : nat :=
+  fun (X : Type) (f: X -> X) (x : X) =>
+      m (X -> X) (n X) f x.
+
+Example exp_1 : exp two two = plus two two.
+Proof. reflexivity. Qed.
+Example exp_2 : exp three two = plus (mult two (mult two two)) one.
+Proof. reflexivity. Qed.
+Example exp_3 : exp three zero = one.
+Proof. reflexivity. Qed.
+
+End Church.
+(** [] *)
+
+End Exercises.
+-------------------------------------------------
+Require Export Poly.
+
+Theorem silly1 : forall (n m o p : nat),
+     n = m  ->
+     [n;o] = [n;p] ->
+     [n;o] = [m;p].
+Proof.
+   intros n m o p H1 H2. rewrite <- H1. apply H2.
+Qed.
+
+Theorem silly2 : forall (n m o p : nat),
+     n = m  ->
+     (forall (q r : nat), q = r -> [q;o] = [r;p]) ->
+     [n;o] = [m;p].
+Proof.
+  intros n m o p Heq1 Heq2.
+  apply Heq2. apply Heq1.
+Qed.
+
+Theorem silly2a : forall (n m : nat),
+     (n,n) = (m,m)  ->
+     (forall (q r : nat), (q,q) = (r,r) -> [q] = [r]) ->
+     [n] = [m].
+Proof.
+  intros n m eq1 eq2.
+  apply eq2. apply eq1.  Qed.
+
+Theorem silly_ex :
+     (forall n, evenb n = true -> oddb (S n) = true) ->
+     evenb 3 = true ->
+     oddb 4 = true.
+Proof.
+   intros Heq1 Heq2.
+  apply Heq1. apply Heq2.
+Qed.
+
+Theorem silly3_firsttry : forall (n : nat),
+     true = beq_nat n 5  ->
+     beq_nat (S (S n)) 7 = true.
+Proof.
+  intros n H.
+  simpl.
+  symmetry. apply H.
+Qed.
+
+Theorem rev_exercise1 : forall (l l' : list nat),
+     l = rev l' ->
+     l' = rev l.
+Proof.
+   intros l l' H. 
+  Search rev.
+  rewrite  H. symmetry. apply rev_involutive.
+Qed.
+
+Example trans_eq_example : forall (a b c d e f : nat),
+     [a;b] = [c;d] ->
+     [c;d] = [e;f] ->
+     [a;b] = [e;f].
+Proof.
+  intros a b c d e f eq1 eq2.
+  rewrite -> eq1. rewrite -> eq2. reflexivity.  Qed.
+
+Theorem trans_eq : forall (X:Type) (n m o : X),
+  n = m -> m = o -> n = o.
+Proof.
+  intros X n m o eq1 eq2. rewrite -> eq1. apply eq2.
+Qed.
+
+Example trans_eq_example' : forall (a b c d e f : nat),
+     [a;b] = [c;d] ->
+     [c;d] = [e;f] ->
+     [a;b] = [e;f].
+Proof.
+  intros a b c d e f eq1 eq2.
+  apply trans_eq with (m:=[c;d]).
+  apply eq1. apply eq2.
+Qed.
+
+Example trans_eq_exercise : forall (n m o p : nat),
+     m = (minustwo o) ->
+     (n + p) = m ->
+     (n + p) = (minustwo o).
+Proof.
+  intros n m o p eq1 eq2.
+  apply trans_eq with (m:=m). apply eq2. apply eq1.
+Qed.
+
+Theorem S_injective : forall (n m : nat),
+  S n = S m ->
+  n = m.
+Proof.
+  intros n m H.
+  inversion H. reflexivity.
+Qed.
+
+Theorem inversion_ex1 : forall (n m o : nat),
+  [n; m] = [o; o] ->
+  [n] = [m].
+Proof.
+  intros n m o H.
+  inversion H. reflexivity.
+Qed.
+
+Theorem inversion_ex2 : forall (n m : nat),
+  [n] = [m] ->
+  n = m.
+Proof.
+  intros n m H.
+  inversion H. reflexivity.
+Qed.
+
+ Example inversion_ex3 : forall (X : Type) (x y z : X) (l j : list X),
+   x :: y :: l = z :: j ->
+   y :: l = x :: j ->
+   x = y.
+ Proof.
+  intros X x y z l j H1 H2.
+  inversion H1. inversion H2.   symmetry. apply H0.
+Qed.
+
+Theorem beq_nat_0_l : forall n,
+   beq_nat 0 n = true -> n = 0.
+Proof.
+  intros n Heq.
+  destruct n as [|n']. 
+  - reflexivity.
+  - inversion Heq.
+Qed.
+
+Theorem inversion_ex4 : forall (n : nat),
+  S n = O ->
+  2 + 2 = 5.
+Proof.
+  intros n contra.
+  inversion contra.
+Qed.
+Example inversion_ex6 : forall (X : Type)
+                          (x y z : X) (l j : list X),
+  x :: y :: l = [] ->
+  y :: l = z :: j ->
+  x = z.
+Proof.
+  intros X x y z l j contra.
+   inversion contra.
+Qed.
+
+Theorem f_equal : forall (A B : Type) (f: A -> B) (x y: A),
+  x = y -> f x = f y.
+Proof. intros A B f x y eq. rewrite eq.  reflexivity.  Qed.
 
 
