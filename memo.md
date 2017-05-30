@@ -431,3 +431,17 @@ Proof.
       rewrite Hc.  inversion H. apply IHl' in H1.  simpl. rewrite H1. reflexivity.
 Qed.
 
+Theorem filter_exercise : forall (X : Type) (test : X -> bool)  
+                             (x : X) (l lf : list X),           
+     filter test l = x :: lf ->                                 
+     test x = true.                                             
+Proof.                                                          
+  intros X test x l.
+  generalize dependent x.
+  induction l as [|x' l' IHl'].
+  -  intros. simpl in H. inversion H.
+  -  intros. 
+     destruct (test x') eqn: testx.
+     +  simpl in H.  rewrite testx in H. inversion H.  rewrite H1 in testx. apply testx.
+     + simpl in H. rewrite testx in H. apply IHl' with lf. apply H.
+Qed.
