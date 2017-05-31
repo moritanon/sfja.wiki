@@ -445,3 +445,54 @@ Proof.
      +  simpl in H.  rewrite testx in H. inversion H.  rewrite H1 in testx. apply testx.
      + simpl in H. rewrite testx in H. apply IHl' with lf. apply H.
 Qed.
+Fixpoint forallb {X} (test : X -> bool) (l: list X) : bool :=
+ match l with
+  | [] => true
+  | x :: l' => if (test x) then forallb test l' else false
+end.
+
+Example forallb_test_1 : forallb oddb [1;3;5;7;9] = true.
+Proof. reflexivity. Qed.
+Example forallb_test_2: forallb negb [false; false] = true.
+Proof. reflexivity.  Qed.
+Example forallb_test_3 : forallb evenb [0;2;4;5] = false.
+Proof. reflexivity. Qed.
+ 
+Fixpoint existsb {X} (test : X -> bool) (l : list X) : bool :=
+  match l with
+  | [] => false
+  | x :: l' => if (test x) then true else existsb test l'
+ end.
+
+Example existsb_test_1: existsb (beq_nat 5) [0;2;3;6] = false.
+Proof. reflexivity. Qed.
+Example existsb_test_2: existsb (andb true) [true;true;false] = true.
+Proof. reflexivity. Qed.
+Example existsb_test_3: existsb oddb [2;0;0;0;0;3] = true.
+Proof. reflexivity. Qed.
+Example existsb_test_4: existsb evenb [] = false.
+Proof. reflexivity. Qed.
+
+Definition existsb' {X} (test: X -> bool) (l: list X) : bool :=
+  negb (forallb (fun x => negb (test x)) l).
+
+Example existsb'_test_1: existsb' (beq_nat 5) [0;2;3;6] = false.
+Proof. reflexivity. Qed.
+Example existsb'_test_2: existsb' (andb true) [true;true;false] = true.
+Proof. reflexivity. Qed.
+Example existsb'_test_3: existsb' oddb [2;0;0;0;0;3] = true.
+Proof. reflexivity. Qed.
+Example existsb'_test_4: existsb' evenb [] = false.
+Proof. reflexivity. Qed.
+
+Print fold.
+
+Definition forallb' {X} (test : X -> bool) (l : list X) : bool :=
+  fold (fun (x : X) (b : bool) => andb (test x) b) l true.  
+
+Example forallb'_test_1 : forallb' oddb [1;3;5;7;9] = true.
+Proof. reflexivity. Qed.
+Example forallb'_test_2: forallb' negb [false; false] = true.
+Proof. reflexivity.  Qed.
+Example forallb'_test_3 : forallb' evenb [0;2;4;5] = false.
+Proof. reflexivity. Qed.
