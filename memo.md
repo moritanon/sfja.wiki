@@ -230,3 +230,155 @@ Qed.
 Locate not.
 Locate "<>".
 
+Theorem not_False :
+  ~ False.
+Proof.
+  unfold not. intros. destruct H.
+Qed.
+
+Theorem contradiction_implies_anything : forall P Q : Prop,
+  (P /\ ~P) -> Q.
+Proof.
+  intros P Q [HP HQ]. unfold not in HQ. apply HQ in HP. destruct HP.
+Qed.
+
+Theorem double_neg : forall P : Prop,
+  P -> ~~P.
+Proof.
+  intros P HP. unfold not. intros HPF.
+ apply HPF in HP. destruct HP.
+Qed.
+
+(*
+  P ならば ~~P
+  ~~P は 「PならばFalse、ならばFalse」と同義である。
+
+  前提としてPであり、
+  PならばFalseである。
+  よって、前提はFalseとなり、証明終り。
+*)
+
+Theorem contrapositive : forall P Q : Prop,
+  (P -> Q) -> (~Q -> ~P).
+Proof.
+  unfold not.
+  intros P Q HPQ HQF HP.
+  apply HQF. apply HPQ. apply HP.
+Qed.
+
+Theorem not_both_true_and_false : forall P : Prop,
+  ~ (P /\ ~P).
+Proof.
+ unfold not.
+ intros P [HP HPF].
+ apply HPF.
+ apply HP.
+Qed.
+
+Theorem not_true_is_false : forall b : bool,
+  b <> true -> b = false.
+Proof.
+intros b. unfold not. intros HbF.
+destruct b.
+- apply ex_falso_quotibet. apply HbF. reflexivity.
+- reflexivity.
+Qed.
+
+Theorem not_true_is_false' : forall b : bool,
+  b <> true -> b = false.
+Proof.
+ intros b. unfold not.  intros HbF.
+ destruct b.
+ - exfalso. apply HbF. reflexivity.
+ - reflexivity.
+Qed.
+
+Lemma True_is_true : True.
+Proof. apply I. Qed.
+Print True.
+
+Module MyIff.
+
+Definition iff (P Q : Prop) := (P -> Q) /\ (Q -> P).
+Notation "P <-> Q" := (iff P Q)
+                      (at level 95, no associativity)
+                      : type_scope.
+
+End MyIff.
+
+Theorem iff_sym : forall P Q : Prop,
+  (P <-> Q) -> (Q <-> P).
+Proof.
+ intros P Q HPQIFF.
+ destruct HPQIFF as [HPQ HQP].
+ split.
+ apply HQP.
+ apply HPQ.
+Qed.
+
+Lemma not_true_iff_false : forall b,
+  b <> true <-> b = false.
+Proof.
+ intros b.
+ unfold not.
+ split.
+ - (* b <> true -> b = false. *)
+   destruct b.
+  + intros HttF. exfalso. apply HttF. reflexivity.
+  +  intros HftF. reflexivity.
+ - (* b =  true -> b <> false. *)
+  destruct b.
+  + intros Htf Htt. inversion Htf.
+  +  intros Hff Htf. inversion Htf.
+Qed.
+ 
+
+
+Theorem iff_refl : forall P : Prop,
+  P <-> P.
+Proof.
+  intros P.
+  split. intros. apply H. intros. apply H.
+Qed.
+
+Theorem iff_trans : forall P Q R : Prop,
+  (P <-> Q) -> (Q <-> R) -> (P <-> R).
+Proof.
+ intros P Q R [HPQ HQP] [HQR HRQ].
+ split.  
+  - intros HP. apply HPQ in HP. apply HQR in HP. apply HP.
+  - intros HR. apply HQP. apply HRQ.  apply HR.
+Qed.
+
+Require Import Coq.Setoids.Setoid.
+
+Lemma mult_0 : forall n m, n * m = 0 <-> n = 0 \/ m = 0.
+Proof.
+  split. 
+  - apply mult_eq_0.
+ -  apply or_example.
+Qed.
+
+Lemma or_assoc :
+  forall P Q R : Prop, P \/ (Q \/ R) <-> (P \/ Q) \/ R.
+Proof.
+  intros P Q R.
+  split.
+  -  intros [HP|[HQ|HR]].
+   + left. left. apply HP.
+   + left. right. apply HQ.
+   + right. apply HR.
+ - intros [[HP|HQ] | HR].
+   + left. apply HP.
+   + right. left. apply HQ.
+   + right. right. apply HR.
+Qed.
+
+Lemma mult_0_3 :
+  forall n m p, n * m * p = 0 <-> n = 0 \/ m = 0 \/ p = 0.
+Proof.
+  intros n m p.
+  rewrite mult_0. rewrite mult_0. rewrite or_assoc. reflexivity.
+Qed.
+
+(** Coq.Setoids.Setoid.をインポートしたら、rewrite ,reflexivity, apply を<->に使うことが出来る。*)
